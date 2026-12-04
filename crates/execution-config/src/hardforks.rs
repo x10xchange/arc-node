@@ -283,6 +283,20 @@ pub(crate) static BASE_FORKS: LazyLock<ChainHardforks> = LazyLock::new(|| {
     ])
 });
 
+/// Localdev includes the base Ethereum forks, Osaka, and all Arc forks except opt-in ones.
+#[cfg(test)]
+#[allow(
+    clippy::arithmetic_side_effects,
+    reason = "Fork counts are bounded by the enum sizes"
+)]
+pub(crate) fn expected_localdev_fork_count() -> usize {
+    let bundled_arc_forks = ArcHardfork::VARIANTS
+        .iter()
+        .filter(|&&fork| fork != ArcHardfork::OpenVmV1)
+        .count();
+    BASE_FORKS.len() + 1 + bundled_arc_forks
+}
+
 /// Arc Local Dev network (1337) hardforks.
 pub static ARC_LOCALDEV_HARDFORKS: LazyLock<ChainHardforks> = LazyLock::new(|| {
     let mut forks = BASE_FORKS.clone();
@@ -624,10 +638,7 @@ mod tests {
     fn test_arc_localdev_forks() {
         let forks = ARC_LOCALDEV_HARDFORKS.clone();
         assert_base_hardforks(&forks);
-        // Base forks, Osaka, and the seven scheduled Arc releases (Zero3 through Zero9).
-        #[allow(clippy::arithmetic_side_effects)]
-        let expected_len = BASE_FORKS.len() + 1 + 7;
-        assert_eq!(forks.len(), expected_len);
+        assert_eq!(forks.len(), expected_localdev_fork_count());
 
         // verify hardfork zero3 block
         assert!(!forks.is_fork_active_at_timestamp(ArcHardfork::Zero3, 0));
