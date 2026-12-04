@@ -2603,6 +2603,8 @@ mod tests {
         )
     }
 
+    mod openvm;
+
     #[test]
     fn test_builder_for_next_block_fallback_behavior() {
         use alloy_primitives::B256;

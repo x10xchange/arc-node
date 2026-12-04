@@ -78,6 +78,7 @@ arc-mesh-analysis = { version = "0.0.1", path = "crates/mesh-analysis" }
 arc-node-consensus = { version = "0.0.1", path = "crates/malachite-app" }
 arc-node-consensus-cli = { version = "0.0.1", path = "crates/malachite-cli" }
 arc-node-execution = { version = "0.0.1", path = "crates/node" }
+arc-openvm-verifier = { path = "crates/openvm-verifier" }
 arc-pq-precompile = { version = "0.0.1", path = "crates/pq-precompile" }
 arc-precompiles = { version = "0.0.1", path = "crates/precompiles" }
 arc-primitives = { version = "0.0.1", path = "crates/primitives" }

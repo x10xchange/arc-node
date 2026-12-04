@@ -24,6 +24,7 @@ alloy-evm.workspace = true
 alloy-primitives.workspace = true
 alloy-sol-types.workspace = true
 arc-execution-config.workspace = true
+arc-openvm-verifier.workspace = true
 arc-pq-precompile.workspace = true
 arc-shared.workspace = true
 ed25519-consensus.workspace = true
