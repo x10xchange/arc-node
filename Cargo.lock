@@ -2172,6 +2172,7 @@ dependencies = [
  "openvm-stark-sdk",
  "openvm-verify-stark-host",
  "p3-field",
+ "sha2 0.10.9",
 ]
 
 [[package]]

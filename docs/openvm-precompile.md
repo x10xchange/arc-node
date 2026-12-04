@@ -15,6 +15,16 @@ All bundled schedules leave V1 disabled. Upstream overrides genesis hardforks fo
 
 The registered callback passes only input bytes, remaining gas and the state-gas reservoir to the verifier. The verifier returns the reservoir intact, uses zero state gas and has no EVM database, caller, block, clock, log, subcall or network access. A node can precompute the verdict as soon as it knows the exact calldata and active profile. The EVM call still consumes its specified gas and must resolve before its caller branches or changes settlement state. The fork executes synchronously. A scheduler could run independent verification work in parallel and join at that point.
 
+## Versioning and upgrades
+
+A settlement contract selects its verifier by **chain, precompile address and four-byte selector**. On this fork, `verifyOpenVmV1(bytes,bytes)` selects Arc profile V1. The profile fixes the proof encoding and its limits, the embedded recursive key, the proof-system parameters and transcript, the rules for accepting a proof, and the meaning of the 32 returned bytes. OpenVM's `v2.1` identifies the upstream software used to implement this profile. The SDK's JSON version label is checked by the off-chain encoder. The selector is present in the bytes that the EVM actually executes.
+
+We propose the following upgrade rules for Circle.
+
+- A change to the recursive key, proof format, security parameters, or accepted statements gets a new selector at the same address, for example `verifyOpenVmV2(bytes,bytes)`. Assign a collision-free selector and activate it through its own Arc hardfork. Each selector dispatches directly to its own verifier. An unknown or inactive selector at the active precompile reverts.
+- Existing callers keep invoking V1 when V2 activates. A settlement contract that migrates explicitly authorizes the new selector and its approved application baseline at a defined batch boundary. The relayer supplies the proof. The contract selects the authorized combination. A guest upgrade that still fits V1 can keep its selector. Extended authorizes the new application baseline and any changes to how its contract interprets the journal.
+- An implementation optimization can retain the profile if it preserves consensus-visible behavior. Gas repricing and emergency retirement of an unsound profile require explicit Arc fork rules. Historical replay uses the rules active at the original block. The version dispatch uses compiled code and fork activation, with zero EVM storage reads or writes.
+
 ## Contract and wire format
 
 ```solidity
@@ -46,7 +56,7 @@ The embedded 91,090-byte `crates/openvm-verifier/keys/v2.1-internal.vk` has SHA-
 Run from the fork root with the normal Arc native build dependencies, including libclang and protoc. The checked-in synthetic vector exercises a deterministic Rust settlement benchmark and contains the encoded baseline and proof. Its verified journal is `c4a9f13f6692e407cb10c1e20ac00b8c8623c5665aeb8004664ed3170e112112`.
 
 ```sh
-cargo test --locked -p arc-precompiles -p arc-execution-config -p arc-evm --lib
+cargo test --locked -p arc-openvm-verifier -p arc-precompiles -p arc-execution-config -p arc-evm --lib
 cargo test --locked -p arc-evm --lib openvm_solidity_staticcall -- --nocapture
 cargo run --locked -p arc-precompiles --example verify_openvm -- crates/openvm-verifier/tests/vectors/synthetic.call
 ```

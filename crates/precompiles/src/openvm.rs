@@ -90,6 +90,17 @@ mod tests {
     const VECTOR: &[u8] = include_bytes!("../../openvm-verifier/tests/vectors/synthetic.call");
 
     #[test]
+    fn openvm_v1_selector_is_stable_and_other_versions_revert() {
+        assert_eq!(IOpenVmV1::verifyOpenVmV1Call::SELECTOR, hex!("168e92e0"));
+        let mut call = VECTOR.to_vec();
+        let v2 = alloy_primitives::keccak256(b"verifyOpenVmV2(bytes,bytes)");
+        call[..4].copy_from_slice(&v2[..4]);
+        let result = run(u64::MAX, &call, 77).expect("precompile output");
+        assert!(result.is_revert());
+        assert_eq!(result.reservoir, 77);
+    }
+
+    #[test]
     fn openvm_valid_proof_and_exact_gas_boundary() {
         let (_, proof) = arguments(VECTOR).expect("canonical test vector");
         let gas = verify_gas(proof.len());

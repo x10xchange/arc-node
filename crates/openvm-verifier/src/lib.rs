@@ -95,3 +95,17 @@ pub fn verify(baseline: &[u8], proof: &[u8]) -> Result<[u8; 32], VerifyError> {
     }
     Ok(output)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::RECURSION_KEY;
+    use sha2::{Digest, Sha256};
+
+    #[test]
+    fn v1_recursive_verification_key_is_pinned() {
+        assert_eq!(
+            format!("{:x}", Sha256::digest(RECURSION_KEY)),
+            "f0466ad79c4095f457cdae30783b434187a678f1497f58ad699594ed555dc484"
+        );
+    }
+}
