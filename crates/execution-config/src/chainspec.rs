@@ -1312,9 +1312,9 @@ mod tests {
             .expect("Failed to parse arc-localdev");
         assert_eq!(spec.chain().id(), LOCALDEV_CHAIN_ID);
         assert_arc_chainspec_evm_hardforks(&spec);
-        // Base forks, Osaka, and every Arc hardfork; a few dozen forks cannot overflow usize.
+        // Base forks, Osaka, and the seven scheduled Arc releases (Zero3 through Zero9).
         #[allow(clippy::arithmetic_side_effects)]
-        let expected_len = BASE_FORKS.len() + 1 + ArcHardfork::VARIANTS.len();
+        let expected_len = BASE_FORKS.len() + 1 + 7;
         assert_eq!(spec.forks_iter().count(), expected_len);
         assert!(spec.is_osaka_active_at_timestamp(0));
 
@@ -1370,9 +1370,9 @@ mod tests {
         assert_eq!(spec.chain().id(), LOCALDEV_CHAIN_ID);
         assert_arc_chainspec_evm_hardforks(&spec);
         assert!(spec.is_osaka_active_at_timestamp(0));
-        // Base forks, Osaka, and every Arc hardfork; a few dozen forks cannot overflow usize.
+        // Base forks, Osaka, and the seven scheduled Arc releases (Zero3 through Zero9).
         #[allow(clippy::arithmetic_side_effects)]
-        let expected_len = BASE_FORKS.len() + 1 + ArcHardfork::VARIANTS.len();
+        let expected_len = BASE_FORKS.len() + 1 + 7;
         assert_eq!(spec.forks_iter().count(), expected_len);
 
         // verify zero3 hardfork block

@@ -35,6 +35,7 @@ hardfork!(
         Zero7, // v0.7 hardfork — batch (Multicall3From) and memo contracts
         Zero8, // v0.8 hardfork — delegatecall rejections charge the uniform early-revert penalty
         Zero9, // v0.9 hardfork
+        OpenVmV1, // opt-in OpenVM verifier for custom genesis files
     }
 );
 
@@ -60,6 +61,8 @@ pub struct ArcGenesisInfo {
     pub zero_8_time: Option<u64>,
     /// v0.9 hardfork timestamp for genesis-configured chains.
     pub zero_9_time: Option<u64>,
+    /// Activate the experimental V1 STARK verifier on a custom chain.
+    pub open_vm_v1_time: Option<u64>,
 }
 
 impl ArcGenesisInfo {
@@ -90,6 +93,9 @@ impl ArcGenesisInfo {
         if let Some(time) = self.zero_9_time {
             hardforks.push((ArcHardfork::Zero9, ForkCondition::Timestamp(time)));
         }
+        if let Some(time) = self.open_vm_v1_time {
+            hardforks.push((ArcHardfork::OpenVmV1, ForkCondition::Timestamp(time)));
+        }
         hardforks
     }
 }
@@ -115,6 +121,7 @@ pub struct ArcHardforkFlags {
     zero7: bool,
     zero8: bool,
     zero9: bool,
+    open_vm_v1: bool,
 }
 
 impl ArcHardforkFlags {
@@ -128,6 +135,7 @@ impl ArcHardforkFlags {
             ArcHardfork::Zero7 => self.zero7,
             ArcHardfork::Zero8 => self.zero8,
             ArcHardfork::Zero9 => self.zero9,
+            ArcHardfork::OpenVmV1 => self.open_vm_v1,
         }
     }
 
@@ -141,6 +149,7 @@ impl ArcHardforkFlags {
             ArcHardfork::Zero7 => self.zero7 = value,
             ArcHardfork::Zero8 => self.zero8 = value,
             ArcHardfork::Zero9 => self.zero9 = value,
+            ArcHardfork::OpenVmV1 => self.open_vm_v1 = value,
         }
     }
 
@@ -537,6 +546,29 @@ mod tests {
     }
 
     #[test]
+    fn openvm_custom_genesis_timestamp() {
+        let genesis: Genesis = serde_json::from_str(r#"{ "config": {"openVmV1Time": 123} }"#)
+            .expect("valid test genesis");
+        let info = ArcGenesisInfo::extract_from(&genesis.config.extra_fields).expect("Arc fields");
+        let mut forks = BASE_FORKS.clone();
+        for (fork, condition) in info.get_hardfork_conditions() {
+            forks.insert(fork, condition);
+        }
+        assert!(!ArcHardforkFlags::from_chain_hardforks(&forks, 1000, 122)
+            .is_active(ArcHardfork::OpenVmV1));
+        assert!(ArcHardforkFlags::from_chain_hardforks(&forks, 1000, 123)
+            .is_active(ArcHardfork::OpenVmV1));
+        for bundled in [
+            &*ARC_LOCALDEV_HARDFORKS,
+            &*ARC_MAINNET_HARDFORKS,
+            &*ARC_DEVNET_HARDFORKS,
+            &*ARC_TESTNET_HARDFORKS,
+        ] {
+            assert!(bundled.get(ArcHardfork::OpenVmV1).is_none());
+        }
+    }
+
+    #[test]
     fn test_parse_arc_hardfork_from_genesis() {
         let s = r#"{ "config": { "zero3Block": 123123, "zero4Block": 223881, "zero5Block": 323496, "zero6Block": 423000, "zero7Time": 1800000000, "zero8Time": 1900000000, "zero9Time": 2000000000 } }"#;
 
@@ -592,9 +624,9 @@ mod tests {
     fn test_arc_localdev_forks() {
         let forks = ARC_LOCALDEV_HARDFORKS.clone();
         assert_base_hardforks(&forks);
-        // Base forks, Osaka, and every Arc hardfork; a few dozen forks cannot overflow usize.
+        // Base forks, Osaka, and the seven scheduled Arc releases (Zero3 through Zero9).
         #[allow(clippy::arithmetic_side_effects)]
-        let expected_len = BASE_FORKS.len() + 1 + ArcHardfork::VARIANTS.len();
+        let expected_len = BASE_FORKS.len() + 1 + 7;
         assert_eq!(forks.len(), expected_len);
 
         // verify hardfork zero3 block
